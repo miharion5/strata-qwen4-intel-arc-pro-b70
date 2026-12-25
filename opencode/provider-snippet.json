@@ -1,0 +1,44 @@
+{
+  "providers": {
+    "strata": {
+      "name": "Strata — home server",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8792/v1",
+        "apiKey": "REPLACE_WITH_YOUR_API_KEY"
+      },
+      "body": {
+        "reasoning_effort": "high"
+      },
+      "models": {
+        "qwen4-35b-a3b-gsq-rco-q4_k_s": {
+          "name": "Qwen4 35B-A3B GSQ-RCO Q4_K_S",
+          "limit": {
+            "context": 240000,
+            "input": 240000,
+            "output": 32768
+          },
+          "capabilities": {
+            "tools": true,
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "medium",
+                "high"
+              ]
+            },
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s",
+  "small_model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s"
+}
