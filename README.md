@@ -1,22 +1,18 @@
-# Strata Gold Standard
+# Qwen4-35B-A3B on Strata (SYCL) — Intel Arc Pro B70 recipe
 
-A recipe book for running **Qwen4-35B-A3B GSQ-RCO Q4_K_S** on a headless
-Strata server with the **SYCL** backend on an **Intel Arc Pro B70 (32 GB)**,
-and for registering it in OpenCode as the default model.
+A single-file recipe book for running **Qwen4-35B-A3B GSQ-RCO Q4_K_S** on a
+headless Strata server with the **SYCL** backend on an **Intel Arc Pro B70
+(32 GB)**, and for registering it in OpenCode as the default model.
 
 This is the exact configuration that proved itself as the "golden standard"
 on the reference machine: working, fast, and stable under long agent sessions.
+Everything you need is in this one file: the Strata profile, the systemd unit,
+the OpenCode registration snippet, the benchmarks, and the pitfalls we hit.
 
-## What is inside
+Two placeholders are used everywhere:
 
-| File | Purpose |
-|---|---|
-| `profile/qwen4-q4ks.json` | Strata engine profile: model pack paths, engine args, context, KV, vision, PLE table |
-| `systemd/strata-headless.service` | user-level systemd unit that starts the server |
-| `opencode/provider-snippet.json` | the OpenCode config fragment that registers the model |
-
-All files use `$HOME` as a placeholder for the home directory of the user
-running Strata, and `REPLACE_WITH_YOUR_API_KEY` for the API secret.
+- `$HOME` — the home directory of the user running Strata;
+- `REPLACE_WITH_YOUR_API_KEY` — the API secret you choose for the server.
 
 ## Why this configuration
 
@@ -27,7 +23,7 @@ running Strata, and `REPLACE_WITH_YOUR_API_KEY` for the API secret.
   in 32 GB VRAM), GSQ-RCO IQ3_XXS 60.95, UD-Q4_K_XL 59.2, GSQ-RCO Q4_K_S 59.1 —
   all within confidence intervals, so speed decided the choice.
 - The official Strata recommendation for Intel Arc (SYCL) is UD-Q4_K_XL;
-  the measurement below shows why this recipe departs from it.
+  the benchmarks below show why this recipe departs from it.
 
 ## Hardware reference
 
@@ -39,7 +35,7 @@ running Strata, and `REPLACE_WITH_YOUR_API_KEY` for the API secret.
 
 1. Place the model pack and tokenizer in the Strata data directory
    (`packs/qwen4-35b-a3b-gsq-rco-q4_k_s`, `models/qwen4-35b-a3b/…`).
-2. Copy `profile/qwen4-q4ks.json` to `~/strata-headless/qwen4-q4ks.json`,
+2. Save the **Strata profile** block below into `~/strata-headless/qwen4-q4ks.json`,
    then substitute the placeholders:
 
    ```bash
@@ -47,7 +43,7 @@ running Strata, and `REPLACE_WITH_YOUR_API_KEY` for the API secret.
      ~/strata-headless/qwen4-q4ks.json
    ```
 
-3. Copy `systemd/strata-headless.service` to `~/.config/systemd/user/`
+3. Save the **systemd unit** block below into `~/.config/systemd/user/strata-headless.service`
    (substituting `$HOME` the same way), then:
 
    ```bash
@@ -62,10 +58,174 @@ running Strata, and `REPLACE_WITH_YOUR_API_KEY` for the API secret.
    curl -s -H "Authorization: Bearer <secret>" http://127.0.0.1:8792/v1/models
    ```
 
-5. Register the model in OpenCode: merge `opencode/provider-snippet.json`
-   into `~/.config/opencode/opencode.json` (set your own `apiKey`), or copy
-   the `providers.strata` block and the two `model` lines into an existing config.
+5. Save the **OpenCode registration** block below into
+   `~/.config/opencode/opencode.json` (set your own `apiKey`), or merge the
+   `providers.strata` object and the two `model` lines into an existing config.
+## Strata profile
 
+```json
+{
+ "exe": "component:strata-q4-lite",
+ "args": [
+  "--pack",
+  "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-gsq-rco-q4_k_s",
+  "--native",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-GSQ-RCO-Q4_K_S.gguf",
+  "--native-dense-gguf",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-GSQ-RCO-Q4_K_S.gguf",
+  "--ple-gguf",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/Qwen4-35B-A3B-ngram-BF16.gguf",
+  "--expert-profile",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/expert-profile-40x256.bin",
+  "--expert-cache",
+  "auto",
+  "--prefill",
+  "4096",
+  "--kv",
+  "int8",
+  "--spec",
+  "2",
+  "--max-context",
+  "262144",
+  "--kv-resident",
+  "32768",
+  "--vram-reserve-mib",
+  "512",
+  "--vision"
+ ],
+ "cwd": "$HOME/.local/share/strata/components/control/0.1.94",
+ "tokenizer": "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-gsq-rco-q4_k_s/tokenizer",
+ "model_name": "qwen4-35b-a3b-gsq-rco-q4_k_s",
+ "arch": "qwen4exp_q4_lite",
+ "log": "$HOME/strata-headless/qwen4-q4ks.engine.log",
+ "lib_dirs": [],
+ "port": 8792,
+ "drafting": "off",
+ "effort": "high",
+ "thinking": "on",
+ "ui_thinking_written": "on",
+ "backend": "sycl",
+ "qwen4_ple": "bf16",
+ "qwen4_mtp": "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/mtp-rt-blk40",
+ "qwen4_mtp_mode": "auto",
+ "qwen4_mtp_spec": 3,
+ "shape_title": "Qwen Qwen4-35B-A3B",
+ "ui_context_chosen": true,
+ "ui_resource_baseline": {},
+ "ui_resource_profile": "performance",
+ "ui_vision_enabled": true,
+ "ui_vision_device": "yes",
+ "ui_vision_chosen": true,
+ "user_args": [
+  "--vram-reserve-mib",
+  "512"
+ ],
+ "args_written": [
+  "--pack",
+  "$HOME/.local/share/strata/Strata-data/packs/qwen4-35b-a3b-gsq-rco-q4_k_s",
+  "--native",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-GSQ-RCO-Q4_K_S.gguf",
+  "--native-dense-gguf",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-GSQ-RCO-Q4_K_S.gguf",
+  "--ple-gguf",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/Qwen4-35B-A3B-ngram-BF16.gguf",
+  "--expert-profile",
+  "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/expert-profile-40x256.bin",
+  "--expert-cache",
+  "auto",
+  "--prefill",
+  "4096",
+  "--kv",
+  "int8",
+  "--spec",
+  "2",
+  "--max-context",
+  "262144",
+  "--kv-resident",
+  "32768",
+  "--vram-reserve-mib",
+  "512"
+ ],
+ "state_epoch": 2,
+ "host": "127.0.0.1",
+ "api_key": "REPLACE_WITH_YOUR_API_KEY",
+ "vision": {
+  "exe": "$HOME/.local/share/strata/components/shapes/q4_lite/engine/0.1.94-linux-x86_64-sycl/strata-vision",
+  "mmproj": "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/mmproj-BF16.gguf",
+  "model": "$HOME/.local/share/strata/Strata-data/models/qwen4-35b-a3b/trunk40-GSQ-RCO-Q4_K_S.gguf",
+  "gpu": false,
+  "max_tokens": 300,
+  "threads": 8
+ },
+ "family": "qwen4-35b-a3b"
+}```
+
+## systemd unit
+
+```ini
+[Unit]
+Description=Strata headless server (Qwen4-35B-A3B GSQ-RCO Q4_K_S)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=$HOME/.local/share/strata/components/control/0.1.94
+ExecStart=$HOME/.local/share/strata/components/control/0.1.94/python/bin/python3.12 -m serve.server --engine strata --config $HOME/strata-headless/qwen4-q4ks.json --host 0.0.0.0 --port 8792 --parallel 1
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target
+```
+
+## OpenCode registration
+
+```json
+{
+  "providers": {
+    "strata": {
+      "name": "Strata — home server",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8792/v1",
+        "apiKey": "REPLACE_WITH_YOUR_API_KEY"
+      },
+      "body": {
+        "reasoning_effort": "high"
+      },
+      "models": {
+        "qwen4-35b-a3b-gsq-rco-q4_k_s": {
+          "name": "Qwen4 35B-A3B GSQ-RCO Q4_K_S",
+          "limit": {
+            "context": 240000,
+            "input": 240000,
+            "output": 32768
+          },
+          "capabilities": {
+            "tools": true,
+            "reasoning": {
+              "supported": true,
+              "effort": [
+                "medium",
+                "high"
+              ]
+            },
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s",
+  "small_model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s"
+}```
 ## Key engine parameters
 
 | Parameter | Value | Why |
@@ -110,4 +270,24 @@ For comparison, Glimmer UD-Q4_K_XL on the same machine: ~12.8 s prefill on
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT License
+
+Copyright (c) 2026 Mikhail Karlin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
