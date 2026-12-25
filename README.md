@@ -61,6 +61,7 @@ Two placeholders are used everywhere:
 5. Save the **OpenCode registration** block below into
    `~/.config/opencode/opencode.json` (set your own `apiKey`), or merge the
    `providers.strata` object and the two `model` lines into an existing config.
+
 ## Strata profile
 
 ```json
@@ -158,7 +159,8 @@ Two placeholders are used everywhere:
   "threads": 8
  },
  "family": "qwen4-35b-a3b"
-}```
+}
+```
 
 ## systemd unit
 
@@ -225,7 +227,9 @@ WantedBy=default.target
   },
   "model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s",
   "small_model": "strata/qwen4-35b-a3b-gsq-rco-q4_k_s"
-}```
+}
+```
+
 ## Key engine parameters
 
 | Parameter | Value | Why |
